@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Cool direction preview</title>
+<style>
+body{margin:0;background:#cfcfcf;font:13px 'IBM Plex Sans KR',Arial,sans-serif;color:#111;padding:20px 24px}
+h2{font-size:14px;margin:0 0 8px;font-weight:600}
+p{margin:0 0 12px;color:#444}
+.row{display:flex;gap:16px;margin-bottom:26px}
+.frame{width:691px;height:432px;overflow:hidden;position:relative;background:#e5e5e5;outline:1px solid #999}
+.frame iframe{width:1440px;height:900px;border:0;transform:scale(.48);transform-origin:0 0}
+.lab{font-size:12px;color:#555;margin-top:6px}
+</style></head><body>
+<h2>C. A 구조 그대로, 장면마다 색 하나 — 피드 빨강 · 2D 바이올렛 · 3D 노랑 (노랑은 글씨가 안 읽혀서 '채운 상자 + 검은 글씨'로)</h2>
+<div class="row" style="flex-wrap:wrap">
+ <div><div class="frame"><iframe data-v="C" data-scene="0" src="v05.html"></iframe></div><div class="lab">피드 — 빨강</div></div>
+ <div><div class="frame"><iframe data-v="C" data-scene="1" src="v05.html"></iframe></div><div class="lab">2D — 바이올렛</div></div>
+ <div><div class="frame"><iframe data-v="C" data-scene="2" src="v05.html"></iframe></div><div class="lab">3D — 노랑</div></div>
+ <div><div class="frame"><iframe data-v="A" data-scene="1" src="v05.html"></iframe></div><div class="lab">비교: A (전부 바이올렛)</div></div>
+</div>
+<script>
+// Preview only: injects the proposed styles into live copies of v05.html; the real file is untouched.
+const CSS_A=`
+:root{--v:#5b2bff}
+#back,.action,body[data-mode] #back,body[data-mode] .action{background:none!important;color:var(--v)!important;border:1px solid var(--v)!important;border-radius:0!important;padding:.35em .8em!important;text-shadow:none!important;transform:none!important;font-weight:500}
+#back::before,.action::before,body[data-mode="0"] #controlTitle::before{display:none!important}
+#back:hover,.action:hover{background:var(--v)!important;color:#fff!important}
+body[data-mode="1"] .action{background:var(--v)!important;color:#fff!important;box-shadow:0 0 22px rgba(91,43,255,.55)!important}
+body[data-mode="2"] #next{border:0!important;color:#111!important}
+.note,#controlTitle,body[data-mode] #controlTitle{background:none!important;box-shadow:none!important;color:var(--v)!important;text-shadow:0 0 14px rgba(91,43,255,.45)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.note .ko,#controlTitle .ko{font:500 clamp(14px,1.15vw,20px)/1.3 'IBM Plex Sans KR',sans-serif!important;color:var(--v)}
+.brand{color:var(--v)!important}
+/* Readability over images without going back to white plates: a 1px violet frame with a frosted fill, like the outlined title in the reference. */
+.note,#controlTitle,body[data-mode] #controlTitle{border:1px solid var(--v)!important;background:rgba(229,229,229,.4)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+#back,body[data-mode] #back{background:rgba(229,229,229,.55)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+input[type=range]{background:linear-gradient(to right,var(--v) var(--p,50%),rgba(91,43,255,.15) var(--p,50%))!important}
+input[type=range]::-webkit-slider-thumb{background:var(--v)!important}
+.range div{color:var(--v)!important}`;
+const CSS_B=CSS_A+`
+.note,#controlTitle,body[data-mode] #controlTitle{text-shadow:-2px 0 rgba(0,229,255,.85),2px 0 rgba(255,31,143,.85),0 0 14px rgba(91,43,255,.4)!important}
+body[data-mode="1"] .action{background:#ff1f8f!important;border-color:#ff1f8f!important;box-shadow:0 0 22px rgba(255,31,143,.55)!important}`;
+// C: one colour per scene, the way the brand gives each project its own colour. --t is the text colour on the frosted frame.
+const CSS_C=CSS_A.replace(':root{--v:#5b2bff}','body[data-mode="0"]{--v:#ff2a12}body[data-mode="1"]{--v:#5b2bff}body[data-mode="2"]{--v:#f2ea00}')+`
+body[data-mode="1"] .action{background:#ff2a12!important;border-color:#ff2a12!important;box-shadow:0 0 22px rgba(255,42,18,.5)!important}
+body[data-mode="1"] #back{color:#ff2a12!important;border-color:#ff2a12!important}
+body[data-mode="2"] #back{color:#5b2bff!important;border-color:#5b2bff!important}
+body[data-mode="0"] .note,body[data-mode="0"] #controlTitle{text-shadow:0 0 14px rgba(255,42,18,.4)!important}
+body[data-mode="2"] .note,body[data-mode="2"] #controlTitle{background:#f2ea00!important;color:#111!important;border:0!important;text-shadow:none!important}
+body[data-mode="2"] .note .ko,body[data-mode="2"] #controlTitle .ko{color:#111!important}
+body[data-mode="2"] .brand,body[data-mode="2"] .range div{color:#111!important}
+body[data-mode="2"] input[type=range]{outline:1px solid #111;background:linear-gradient(to right,#f2ea00 var(--p,50%),rgba(17,17,17,.12) var(--p,50%))!important}
+body[data-mode="2"] input[type=range]::-webkit-slider-thumb{background:#111!important}`;
+function crossGrid(w){return function(){const cv=w.document.querySelector('#c'),W=cv.clientWidth,H=cv.clientHeight,ctx=cv.getContext('2d'),g=Math.max(96,Math.min(150,W*.09));ctx.strokeStyle=getComputedStyle(w.document.body).getPropertyValue('--v').trim()||'#5b2bff';ctx.globalAlpha=.6;ctx.lineWidth=1;ctx.beginPath();for(let x=g/2;x<W;x+=g)for(let y=g/2;y<H;y+=g){ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.moveTo(x,y-5);ctx.lineTo(x,y+5)}ctx.stroke();ctx.globalAlpha=1}}
+document.querySelectorAll('iframe').forEach(f=>f.addEventListener('load',async()=>{
+ const w=f.contentWindow,d=f.contentDocument,st=d.createElement('style');
+ st.textContent={A:CSS_A,B:CSS_B,C:CSS_C}[f.dataset.v];d.head.appendChild(st);
+ w.dotGrid=crossGrid(w);
+ d.querySelector('#intro').click();await new Promise(r=>setTimeout(r,900));
+ if(f.dataset.scene!=='0')w.eval("sel=5;show(1);initGraph();");
+ if(f.dataset.scene==='2'){await new Promise(r=>setTimeout(r,600));w.eval("show(2);const s=document.querySelector('#slider');s.value=80;s.dispatchEvent(new Event('input'))")}
+}));
+</script>
+</body></html>

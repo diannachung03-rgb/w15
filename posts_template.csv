@@ -1,0 +1,4 @@
+image,type,account,platform,date,likes,shares,source_account,note
+1,original,@example_creator,TikTok,2026-03-02,128000,4300,,원본 게시물 예시
+1,credited,@repost_page,Instagram,2026-03-05,9200,310,@example_creator,출처 표시한 복제 예시
+1,uncredited,@meme_daily,X,2026-03-06,41000,2100,,출처 없는 복제 예시

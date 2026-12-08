@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Font preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,800..900&family=Chiron+GoRound+TC:wght@400;700;900&family=Gothic+A1:wght@900&family=IBM+Plex+Sans+KR:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#e5e5e5;color:#111;padding:28px 36px;font-family:'IBM Plex Sans KR',sans-serif}
+h2{font:500 13px 'IBM Plex Sans KR';margin:0 0 14px;color:#555}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:30px;align-items:start}
+.card{background:#fff;padding:14px 20px;box-shadow:0 6px 18px rgba(0,0,0,.12);text-align:center}
+.blue{position:relative;isolation:isolate;color:#fff;padding:14px 26px;text-align:center}
+.blue::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:999px;background:#2340ff;filter:blur(8px)}
+.en{font:900 52px/.9 'Archivo';font-stretch:62%}
+.sm{font-size:34px}
+.ko{margin-top:8px;font-family:'Chiron GoRound TC';font-weight:700;font-size:20px}
+.lab{font:12px 'IBM Plex Sans KR';color:#555;margin-top:10px;text-align:center}
+</style></head><body>
+<h2>영어 Archivo Condensed (Bricolage 전 원래 폰트) + 한글 Chiron GoRound TC</h2>
+<div class="row">
+ <div><div class="card"><div class="en">For You.</div><div class="ko">당신을 위한 피드</div></div><div class="lab">피드 제목</div></div>
+ <div><div class="card"><div class="en">Source?</div><div class="ko">원본은 어디에?</div></div><div class="lab">2D 제목</div></div>
+ <div><div class="card"><div class="en">Digital Landfill</div><div class="ko">디지털 매립지</div></div><div class="lab">3D 제목</div></div>
+</div>
+<div class="row">
+ <div><div class="blue"><div class="en sm">Select any post from the feed.</div><div class="ko" style="font-size:18px">피드에서 게시물 하나를 골라보세요</div></div><div class="lab">피드 안내 (파란 빛)</div></div>
+ <div><div class="card"><div class="en sm">Trace the repetition</div><div class="ko" style="font-size:18px">반복을 따라가 보기</div></div><div class="lab">2D 안내</div></div>
+ <div><div class="card"><div class="en sm">Trace the repetition</div><div class="ko" style="font-size:18px">반복을 정리하기</div></div><div class="lab">3D 안내</div></div>
+</div>
+<h2>비교: 한글 굵기</h2>
+<div class="row">
+ <div><div class="card"><div class="en">Source?</div><div class="ko" style="font-weight:400">원본은 어디에?</div></div><div class="lab">Chiron GoRound TC Regular</div></div>
+ <div><div class="card"><div class="en">Source?</div><div class="ko" style="font-weight:900">원본은 어디에?</div></div><div class="lab">Chiron GoRound TC Black</div></div>
+ <div><div class="card"><div class="en">Source?</div><div class="ko" style="font-family:'Gothic A1';font-weight:900">원본은 어디에?</div></div><div class="lab">참고: 지금 Gothic A1 Black</div></div>
+</div>
+</body></html>

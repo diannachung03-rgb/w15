@@ -1,0 +1,57 @@
+{
+  "_note": "사례별 검색어와 원본 정보. original_video_id를 알면 채워 넣으세요(비워 두면 가장 이른 업로드를 원본 후보로 봅니다). original_channel은 설명란 출처 판정에 씁니다.",
+  "cases": [
+    {
+      "id": "punch",
+      "label": "펀치 원숭이 (일본 → 세계)",
+      "original_video_id": "",
+      "original_channel": [
+        "市川市動植物園",
+        "Ichikawa"
+      ],
+      "published_after": "2026-01-01T00:00:00Z",
+      "queries": [
+        "パンチくん 市川市動植物園",
+        "Punch monkey Ichikawa zoo",
+        "Punch monkey ikea plush",
+        "펀치 원숭이 인형",
+        "펀치 원숭이 이치카와"
+      ]
+    },
+    {
+      "id": "geoje",
+      "label": "거제 야호 (한국 → 일본)",
+      "original_video_id": "",
+      "original_channel": [
+        "안녕하세요원이입니다잘부탁드립니다",
+        "원이"
+      ],
+      "published_after": "2026-03-01T00:00:00Z",
+      "queries": [
+        "거제 야호",
+        "거제야호 미나미 갸루",
+        "리센느 미나미 갸루",
+        "Geoje yaho",
+        "RESCENE Minami",
+        "巨済 ヤッホー",
+        "リセンヌ ミナミ"
+      ]
+    },
+    {
+      "id": "aeropickles",
+      "label": "에어로피클스 (일본 애니메이션 → 세계)",
+      "original_video_id": "",
+      "original_channel": [
+        "コメアニメ",
+        "Komeanime"
+      ],
+      "published_after": "2026-01-01T00:00:00Z",
+      "queries": [
+        "エアロピクルス",
+        "Aeropickles",
+        "Aeropickles dance",
+        "에어로피클스"
+      ]
+    }
+  ]
+}

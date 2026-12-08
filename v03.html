@@ -1,0 +1,230 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digital Landfill</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f4ef;--ink:#20251e;--mute:#666961;--sky:#274a8a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:12px 'Space Mono','Noto Sans KR',monospace}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.ui{position:fixed;z-index:2;transition:opacity .5s}
+.off{opacity:0!important;pointer-events:none}
+#tag{left:24px;top:20px;font-size:13px}
+#back{left:24px;top:44px;font-size:13px;padding:4px 0}
+#back:hover,#back:focus-visible{color:#2d4bff}
+#note{left:24px;bottom:16px;font-size:10px;color:var(--mute);max-width:62vw}
+.sky #tag,.sky #back,.sky #note,.sky #count{color:var(--sky)}
+.btn{border:1px solid var(--ink);background:var(--bg);padding:12px 22px;font-size:13px}
+.btn:hover,.btn:focus-visible{background:var(--ink);color:var(--bg)}
+#cta{left:50%;bottom:44px;transform:translateX(-50%)}
+.sky #cta{bottom:118px}
+#hint{left:50%;bottom:22px;transform:translateX(-50%);font-size:11px;color:var(--mute)}
+#legend{right:24px;top:20px;display:flex;gap:18px;font-size:11px}
+#legend button{display:flex;align-items:center;gap:7px;padding:4px 0}
+#legend i{width:9px;height:9px;border-radius:50%}
+#share{left:24px;bottom:40px;font-size:11px;line-height:1.4}
+#share b{display:block;font:400 clamp(44px,6vw,92px)/1 'Space Mono',monospace;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:#ff3b5c}
+#organize{left:50%;bottom:42px;transform:translateX(-50%);width:min(520px,80vw);display:grid;gap:6px;font-size:11px;color:var(--sky)}
+#organize div{display:flex;justify-content:space-between}
+#organize input{width:100%;accent-color:#2d4bff;cursor:ew-resize}
+#ttl{left:0;right:0;top:11vh;text-align:center;font:700 clamp(34px,7vw,104px)/.9 Arial,sans-serif;letter-spacing:-.05em;color:#fff;pointer-events:none}
+#count{right:24px;top:20px;font-size:11px;text-align:right;line-height:1.5}
+#end{left:50%;bottom:7vh;transform:translateX(-50%);width:min(560px,88vw);background:rgba(244,244,239,.94);padding:26px 28px;font:400 14px/1.85 'Noto Sans KR',sans-serif;color:var(--ink)}
+#end small{display:block;margin-top:12px;font:10px 'Space Mono',monospace;color:var(--mute)}
+#end .btn{margin-top:18px}
+#intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:var(--bg);transition:opacity .6s}
+#intro button{font:700 clamp(40px,6vw,96px)/.88 Arial,sans-serif;letter-spacing:-.05em;text-align:left}
+#intro span{display:block;font:11px 'Space Mono',monospace;letter-spacing:0;margin-top:22px;color:var(--mute)}
+#tag,#back,#note,#hint,#count,#legend{background:rgba(244,244,239,.86);padding:4px 8px;margin-left:-8px}#legend{margin:0 -8px 0 0}#organize{background:rgba(251,253,255,.8);padding:12px 16px}.sky #tag,.sky #back,.sky #note,.sky #count{background:rgba(251,253,255,.7)}
+@media (max-width:650px){#legend{top:auto;bottom:96px;right:auto;left:24px;gap:12px}#share{bottom:128px}}
+</style>
+<canvas id="c" aria-label="Digital Landfill interactive canvas"></canvas>
+<div class="ui" id="tag"></div>
+<button class="ui off" id="back"></button>
+<div class="ui off" id="legend"></div>
+<div class="ui off" id="share">원본에게 가는 관심<b id="pct">100%</b></div>
+<div class="ui off" id="count">2,240 posts<br>원본 13</div>
+<div class="ui" id="ttl" style="opacity:0">DIGITAL LANDFILL</div>
+<label class="ui off" id="organize"><div><span>흩어짐</span><span id="orgv">복제끼리 모으기 →</span></div><input id="slider" type="range" min="0" max="100" value="0"></label>
+<div class="ui off" id="hint">scroll ↓</div>
+<button class="ui btn off" id="cta"></button>
+<div class="ui off" id="end"><p>관심을 받은 게시물은 복제된다. 출처를 밝힌 것, 숨긴 것, 조금씩 바뀐 것이 같은 화면에 섞여 쌓인다. 우리는 무엇이 원본인지 모른 채 스크롤하고, 원본이 받았어야 할 관심은 조각나 흩어진다. 중복이 쌓일수록 디지털 공간의 정보적 가치는 낮아진다. Digital Landfill은 그 축적을 한눈에 보려는 시도다.</p><small>sample data · 복제 관계와 수치는 추정입니다</small><button class="btn" id="again">↻ For you</button></div>
+<div class="ui" id="note"></div>
+<div id="intro"><button id="enter">Digital<br>Landfill<span>click to enter</span></button></div>
+<script src="feed_data.js"></script>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d'),BG='#f4f4ef';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,U=1,DPR=1;
+const hash=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0)/4294967296};
+let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>1-Math.pow(1-cl(t,0,1),3);
+const pop=t=>{t=cl(t,0,1)-1;return 1+2.9*t*t*t+1.9*t*t};// ease-out-back: overshoot then settle
+const sh=(id,on)=>$('#'+id).classList.toggle('off',!on);
+const COL={original:'#20251e',credited:'#2d4bff',uncredited:'#ff3b30'},TN={original:'원본',credited:'출처 밝힘',uncredited:'출처 없음'};
+const norm=t=>t==='original'||t==='official'?'original':t==='uncredited'?'uncredited':'credited';// participation → credited
+const FF="Roboto,'Noto Sans KR',Arial,sans-serif",MONO="'Space Mono','Noto Sans KR',monospace";
+
+/* ---------- data ---------- */
+const NOW=Date.now(),bakeCache=new Map();
+const ITEMS=(window.FEED||[]).map((f,i)=>{const t=norm(f.type),h=hash(f.id),it={...f,i,t,h,src:null,small:null,
+  views:Math.round(t==='original'?4000+h*40000:40000+h*h*2500000)};// mock UI numbers, not data
+  const img=new Image();img.onload=()=>cropThumb(it,img);img.src=f.thumb;return it});
+const CASES=[...new Set(ITEMS.map(it=>it.case))].map(id=>ITEMS.filter(it=>it.case===id)
+  .sort((a,b)=>(a.t!=='original')-(b.t!=='original')||new Date(a.publishedAt)-new Date(b.publishedAt)));
+ITEMS.forEach(it=>it.ci=CASES.findIndex(c=>c[0].case===it.case));
+function cropThumb(it,a){const k=a.naturalWidth/((it.size&&it.size[0])||a.naturalWidth);let[x,y,w,h]=(it.crop||[0,0,a.naturalWidth/k,a.naturalHeight/k]).map(v=>v*k);
+  if(it.format==='short'){const vw=Math.min(w,h*9/16);x+=(w-vw)/2;w=vw}// shorts thumbnails are pillarboxed 16:9
+  const c=document.createElement('canvas');c.width=it.format==='short'?240:400;c.height=Math.round(c.width*h/w);c.getContext('2d').drawImage(a,x,y,w,h,0,0,c.width,c.height);it.src=c;
+  const s=document.createElement('canvas');s.width=90;s.height=Math.round(90*h/w);s.getContext('2d').drawImage(c,0,0,s.width,s.height);it.small=s;
+  for(const key of [...bakeCache.keys()])if(key.startsWith(it.id+'|'))bakeCache.delete(key)}
+
+/* ---------- SNS card frames ---------- */
+const Q=1.5,SZ={long:[256,236],short:[160,284],tiktok:[160,284],insta:[240,326],tweet:[264,268]};
+const KINDS={short:['short','tiktok','insta'],long:['long','tweet','insta']};
+const kindOf=(it,salt)=>{const ks=KINDS[it.format==='short'?'short':'long'];return ks[Math.floor(hash(it.id+'|'+salt)*ks.length)]};
+const kfmt=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n),kofmt=n=>n>=1e4?(n/1e4).toFixed(n>=1e5?0:1)+'만':String(n);
+function heart(c,x,y,s){c.beginPath();c.moveTo(x,y+s);c.bezierCurveTo(x-s*1.6,y-s*.2,x-s*.7,y-s*1.1,x,y-s*.35);c.bezierCurveTo(x+s*.7,y-s*1.1,x+s*1.6,y-s*.2,x,y+s)}
+function wrap(c,t,mw,max){const o=[];let l='';for(const ch of t){if(c.measureText(l+ch).width>mw){o.push(l);l=ch.trim()}else l+=ch}o.push(l);if(o.length>max){o.length=max;o[max-1]=o[max-1].slice(0,-1)+'…'}return o}
+function card(it,kind){const key=it.id+'|'+kind;let c=bakeCache.get(key);if(c)return c;c=bake(it,kind);bakeCache.set(key,c);if(bakeCache.size>420)bakeCache.delete(bakeCache.keys().next().value);return c}
+function bake(it,kind){const[w,h]=SZ[kind],cn=document.createElement('canvas');cn.width=w*Q;cn.height=h*Q;const c=cn.getContext('2d');c.scale(Q,Q);c.textBaseline='top';
+  const av=`hsl(${Math.round(it.h*360)} 35% 70%)`,d=(NOW-new Date(it.publishedAt))/864e5,agoKo=d<1?Math.max(1,Math.round(d*24))+'시간 전':Math.round(d)+'일 전',agoEn=d<1?Math.max(1,Math.round(d*24))+'h':Math.round(d)+'d';
+  const th=(X,Y,Wd,Hd,r)=>{c.save();c.beginPath();c.roundRect(X,Y,Wd,Hd,r);c.clip();const s=it.src;if(s){const k=Math.max(Wd/s.width,Hd/s.height);c.drawImage(s,X+(Wd-s.width*k)/2,Y+(Hd-s.height*k)/2,s.width*k,s.height*k)}else{c.fillStyle='#dcdcd6';c.fillRect(X,Y,Wd,Hd)}c.restore()};
+  const T=(s,x,y,f,col)=>{c.font=f;c.fillStyle=col;c.fillText(s,x,y)};
+  const title=(it.title||'').replace(/\s+/g,' ').trim(),ch=(it.channel||'channel').slice(0,24),handle=ch.toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,15)||'user'+Math.floor(it.h*1e4);
+  c.fillStyle='#fff';c.beginPath();c.roundRect(0,0,w,h,12);c.fill();
+  if(kind==='long'){th(0,0,w,144,12);c.fillStyle='rgba(0,0,0,.8)';c.beginPath();c.roundRect(w-46,120,38,16,4);c.fill();T(`${1+Math.floor(it.h*12)}:${String(Math.floor(it.h*3600)%60).padStart(2,'0')}`,w-41,122,`500 11px ${FF}`,'#fff');
+    c.fillStyle=av;c.beginPath();c.arc(18,170,16,0,7);c.fill();c.font=`500 14px ${FF}`;c.fillStyle='#0f0f0f';wrap(c,title,w-56,2).forEach((l,k)=>c.fillText(l,46,156+k*19));
+    T(ch,46,196,`400 12px ${FF}`,'#606060');T(`조회수 ${kofmt(it.views)}회 · ${agoKo}`,46,212,`400 12px ${FF}`,'#606060')}
+  else if(kind==='short'||kind==='tiktok'){th(0,0,w,h,12);const gr=c.createLinearGradient(0,h-120,0,h);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.65)');c.fillStyle=gr;c.fillRect(0,h-120,w,120);
+    if(kind==='tiktok'){c.fillStyle='rgba(255,255,255,.92)';[150,112,74].forEach(y=>{c.beginPath();c.arc(w-18,h-y,10,0,7);c.fill()});c.fillStyle='#ff3b5c';heart(c,w-18,h-152,5);c.fill();
+      T('@'+handle,10,h-62,`700 12px ${FF}`,'#fff');c.font=`400 11px ${FF}`;c.fillStyle='#fff';wrap(c,title,w-40,2).forEach((l,k)=>c.fillText(l,10,h-44+k*15))}
+    else{c.font=`500 13px ${FF}`;c.fillStyle='#fff';wrap(c,title,w-20,2).forEach((l,k)=>c.fillText(l,10,h-58+k*17));T(`조회수 ${kofmt(it.views)}회`,10,h-20,`400 11px ${FF}`,'#fff')}}
+  else if(kind==='insta'){const gr=c.createLinearGradient(8,10,44,44);gr.addColorStop(0,'#feda75');gr.addColorStop(.5,'#d62976');gr.addColorStop(1,'#4f5bd5');c.strokeStyle=gr;c.lineWidth=2.5;c.beginPath();c.arc(26,27,17,0,7);c.stroke();
+    c.fillStyle=av;c.beginPath();c.arc(26,27,13,0,7);c.fill();T(handle,52,12,`700 13px ${FF}`,'#000');T(agoKo,52,29,`400 11px ${FF}`,'#8e8e8e');c.fillStyle='#000';[0,6,12].forEach(k=>{c.beginPath();c.arc(w-28+k,27,1.6,0,7);c.fill()});
+    th(0,54,w,216,0);c.strokeStyle='#000';c.lineWidth=1.6;heart(c,18,288,7);c.stroke();c.beginPath();c.arc(48,286,7.5,0,7);c.stroke();T('좋아요 '+kfmt(Math.round(it.views*.04)).toLowerCase()+'개',10,304,`700 12px ${FF}`,'#000')}
+  else{c.fillStyle=av;c.beginPath();c.arc(28,28,16,0,7);c.fill();T(ch,52,14,`700 13px ${FF}`,'#0f1419');T('@'+handle+' · '+agoEn,52,31,`400 12px ${FF}`,'#536471');
+    c.font=`400 14px ${FF}`;c.fillStyle='#0f1419';wrap(c,title,w-28,2).forEach((l,k)=>c.fillText(l,14,56+k*19));const mh=(w-28)*9/16;th(14,100,w-28,mh,12);
+    T(`○ ${Math.floor(it.h*90)}    ⇄ ${kfmt(Math.round(it.views*.01))}    ♡ ${kfmt(Math.round(it.views*.05))}`,14,100+mh+14,`400 12px ${FF}`,'#536471')}
+  c.strokeStyle='rgba(0,0,0,.09)';c.lineWidth=1;c.beginPath();c.roundRect(.5,.5,w-1,h-1,12);c.stroke();return cn}
+
+/* ---------- scene 1: feed ---------- */
+const LAY=[{s:.5,sc:.55,a:.4},{s:.75,sc:.75,a:.72},{s:1,sc:1,a:1}];// back, middle, front: parallax speed, size, opacity
+let phase='feed',feed={y:0,ty:0,L:[[],[],[]],cols:[],seen:[],placed:0},hov=null,sel=null,selCard=null,mouse={x:-99,y:-99},drag=null,veil=0;
+function feedReset(){sd=5;feed={y:0,ty:0,L:[[],[],[]],seen:[],placed:0,cols:LAY.map((L,li)=>{const n=Math.max(2,Math.round(W/[190,240,300][li]));return{n,cw:W/n,y:Array.from({length:n},()=>(li===2?H*.12:-H*.2)+R()*H*.3)}})};feedFill()}
+function nextItem(){const rep=cl((feed.y/H-1)/10,0,.8);// the deeper you scroll, the more the feed repeats itself
+  if(feed.seen.length>8&&R()<rep){const s=feed.seen[Math.floor(R()*feed.seen.length)].it,sib=CASES[s.ci],it=R()<.65?s:sib[Math.floor(R()*sib.length)];return{it,kind:kindOf(it,feed.placed)}}
+  const it=ITEMS[Math.floor(R()*ITEMS.length)];return{it,kind:kindOf(it,0)}}
+function feedFill(){LAY.forEach((L,li)=>{const C=feed.cols[li];for(;;){let c=0;for(let k=1;k<C.n;k++)if(C.y[k]<C.y[c])c=k;if(C.y[c]>feed.y*L.s+H*1.6)break;
+  const{it,kind}=nextItem(),[sw,sh2]=SZ[kind],w=Math.min(C.cw*(.6+R()*.15),300*U)*(li===2?1:L.sc*1.25),h=w*sh2/sw;
+  const m={it,kind,li,x:(c+.5)*C.cw+(R()-.5)*C.cw*.25,y:C.y[c]+h/2,w,h,ph:R()*6.28,hs:1};C.y[c]+=h+(li===2?40+R()*110:40+R()*220);feed.L[li].push(m);feed.placed++;
+  if(li){feed.seen.unshift(m);if(feed.seen.length>40)feed.seen.pop()}}
+  feed.L[li]=feed.L[li].filter(m=>m.y-feed.y*L.s+m.h>-H)})}
+function feedDraw(now,alpha){feed.ty=Math.max(0,feed.ty);feed.y+=(feed.ty-feed.y)*.14;feedFill();const amp=RM?0:1;hov=null;
+  feed.L.forEach((list,li)=>{const L=LAY[li];for(const m of list){m.px=m.x+Math.sin(now/2600+m.ph)*9*L.sc*amp;m.py=m.y-feed.y*L.s+Math.cos(now/3100+m.ph)*7*L.sc*amp}});
+  if(phase==='feed')for(let li=2;li>=0&&!hov;li--){const list=feed.L[li];for(let i=list.length-1;i>=0;i--){const m=list[i];if(Math.abs(mouse.x-m.px)<m.w/2&&Math.abs(mouse.y-m.py)<m.h/2){hov=m;break}}}
+  feed.L.forEach((list,li)=>{for(const m of list){if(m===selCard&&phase==='trace')continue;m.hs+=((m===hov?1.05:1)-m.hs)*.25;if(m.py+m.h<-20||m.py-m.h>H+20)continue;
+    const w=m.w*m.hs,h=m.h*m.hs;g.globalAlpha=alpha*(m===hov?1:LAY[li].a);if(m===hov){g.shadowColor='rgba(0,0,0,.18)';g.shadowBlur=28;g.shadowOffsetY=8}
+    g.drawImage(card(m.it,m.kind),m.px-w/2,m.py-h/2,w,h);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0}});g.globalAlpha=1;
+  if(phase==='feed'){cv.style.cursor=hov?'pointer':'grab';sh('hint',feed.y<150)}}
+
+/* ---------- scene 2: source trace ---------- */
+let tr=null;
+function pick(m){sel=m.it;selCard=m;const list=CASES[sel.ci];sd=17+sel.ci;const base=[{x:0,y:0,parent:-1,ang:0}];
+  for(let i=1;i<list.length;i++){let best=null,bs=-1e9;for(let k=0;k<44;k++){const p=i<=3?0:Math.floor(Math.pow(R(),1.4)*i),q=base[p],ang=i<=3?i*2.1+R()*.6:q.ang+(R()-.5)*2.4,dist=92+R()*60,x=q.x+Math.cos(ang)*dist,y=q.y+Math.sin(ang)*dist;
+    if(Math.abs(x)>500||Math.abs(y)>265)continue;const near=Math.min(...base.map(v=>Math.hypot(x-v.x,y-v.y))),kids=base.filter(v=>v.parent===p).length,score=Math.min(near,150)-kids*20;if(score>bs){bs=score;best={x,y,parent:p,ang}}}
+    base.push(best||{x:base[i-1].x*.85,y:base[i-1].y*.85+60,parent:i-1,ang:1.5})}
+  const step=Math.min(.05,1.4/list.length);// fast cascade: whole tree grows in ~1.5s
+  tr={list,base,tj:list.map((it,j)=>it===sel?0:j===0?.45:.6+(j-1)*step),t0:performance.now(),from:{x:m.px,y:m.py,w:m.w*m.hs,h:m.h*m.hs},hearts:[],pct:100,focus:null};
+  tr.end=Math.max(...tr.tj)+.5;
+  const cnt={original:0,credited:0,uncredited:0};list.forEach(it=>cnt[it.t]++);
+  $('#legend').innerHTML=Object.keys(TN).map(t=>`<button data-t="${t}"><i style="background:${COL[t]}"></i>${TN[t]} ${cnt[t]}</button>`).join('');
+  const canHover=matchMedia('(hover:hover)').matches;
+  $('#legend').querySelectorAll('button').forEach(b=>{const t=b.dataset.t;b.onmouseenter=b.onfocus=()=>tr.focus=t;b.onmouseleave=b.onblur=()=>tr.focus=null;b.onclick=()=>{if(!canHover)tr.focus=tr.focus===t?null:t}});
+  $('#cta').textContent='Landfill 보기  +2,240 →';setPhase('trace')}
+function traceNodes(now){const T=(now-tr.t0)/1000,sc=Math.min(W/1150,H/720),cx=W/2,cy=H*.47;
+  return tr.list.map((it,j)=>{const b=tr.base[j],isSel=it===sel,big=j===0?1.9:isSel?1.3:1,w=(it.format==='short'?50:86)*sc*big*(1+.15*hash(it.id+'w')),h=w*(it.format==='short'?16/9:9/16),a=T-tr.tj[j];
+    let x=cx+b.x*sc,y=cy+b.y*sc,ww=w,hh=h,ps=pop((a-.1)/.28),pa=cl((a-.1)/.1,0,1);
+    if(isSel){const f=ease(T/.6);x=tr.from.x+(x-tr.from.x)*f;y=tr.from.y+(y-tr.from.y)*f;ww=tr.from.w+(w-tr.from.w)*f;hh=tr.from.h+(h-tr.from.h)*f;ps=1;pa=1}
+    return{it,j,x,y,w:ww*ps,h:hh*ps,pa,e:ease(a/.16),a,parent:b.parent}})}
+function thumb(it,x,y,w,h,stroke,lw){const s=it.src;g.save();g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,3);g.clip();if(s){const k=Math.max(w/s.width,h/s.height);g.drawImage(s,x-s.width*k/2,y-s.height*k/2,s.width*k,s.height*k)}else{g.fillStyle='#dcdcd6';g.fillRect(x-w/2,y-h/2,w,h)}g.restore();
+  if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,3);g.stroke()}}
+function label(n){const it=n.it,l1=TN[it.t]+(it===sel?' · 고른 카드':''),l2=[(it.channel||'').slice(0,24),(it.publishedAt||'').slice(0,10),...(it.labels||[]).filter(x=>x!=='출처 없음')].filter(Boolean).join(' · ');
+  g.font=`11px ${MONO}`;const w=Math.max(g.measureText(l1).width,g.measureText(l2).width)+20,x0=cl(n.x-w/2,8,W-w-8),y0=Math.min(n.y+n.h/2+8,H-50);
+  g.fillStyle=BG;g.fillRect(x0,y0,w,42);g.strokeStyle=COL[it.t];g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,w-1,41);g.fillStyle=COL[it.t];g.fillText(l1,x0+10,y0+8);g.fillStyle='#20251e';g.fillText(l2,x0+10,y0+24)}
+function traceDraw(now,dt){const T=(now-tr.t0)/1000;g.fillStyle=BG;g.fillRect(0,0,W,H);if(T<.6)feedDraw(now,1-ease(T/.6));
+  const nodes=traceNodes(now),dim=n=>!tr.focus||n.it.t===tr.focus?1:.12;
+  for(const n of nodes){if(n.j===0||n.a<=0)continue;const p=nodes[n.parent],tx=p.x+(n.x-p.x)*n.e,ty=p.y+(n.y-p.y)*n.e;g.globalAlpha=.8*dim(n);g.strokeStyle=COL[n.it.t];g.lineWidth=1.2;g.setLineDash(n.it.t==='credited'?[5,4]:[]);
+    g.beginPath();g.moveTo(p.x,p.y);g.lineTo(tx,ty);g.stroke();if(n.e<1){g.fillStyle=COL[n.it.t];g.beginPath();g.arc(tx,ty,2.6,0,7);g.fill()}}
+  g.setLineDash([]);
+  const order=[...nodes.filter(n=>n.j&&n.it!==sel),nodes[0],...nodes.filter(n=>n.j&&n.it===sel)];
+  for(const n of order){if(n.pa<=0||n.w<1)continue;g.globalAlpha=n.pa*dim(n);thumb(n.it,n.x,n.y,n.w,n.h,n.j===0?COL.original:n.it===sel?'#20251e':COL[n.it.t],n.j===0?2:n.it===sel?1.5:1);
+    if((n.j===0||n.it===sel)&&n.pa>.9){g.font=`11px ${MONO}`;g.fillStyle='#20251e';g.fillText(n.j===0?(n.it===sel?'원본 · 고른 카드':'원본'):'고른 카드',n.x-n.w/2,n.y-n.h/2-16)}}
+  g.globalAlpha=1;
+  // attention: every visible copy takes a share of the hearts the original used to get
+  const shown=nodes.filter(n=>n.pa>.9),wts=shown.map(n=>n.j===0?1:1.8),sum=wts.reduce((a,b)=>a+b,0),copies=shown.filter(n=>n.j).length;
+  tr.pct+=(100/(1+1.8*copies)-tr.pct)*.08;$('#pct').textContent=Math.round(tr.pct)+'%';
+  if(!RM&&shown.length){let k=dt*10;while(Math.random()<k){k-=1;let r=Math.random()*sum,i=0;while(i<wts.length-1&&(r-=wts[i])>0)i++;const n=shown[i];if(tr.hearts.length<300)tr.hearts.push({x:n.x+(Math.random()-.5)*n.w*.6,y:n.y-n.h/2,l:0,s:4+Math.random()*3,ph:Math.random()*6})}}
+  tr.hearts=tr.hearts.filter(h=>(h.l+=dt)<1.8);g.fillStyle='#ff3b5c';for(const h of tr.hearts){h.y-=70*dt;g.globalAlpha=1-h.l/1.8;heart(g,h.x+Math.sin(h.l*4+h.ph)*5,h.y,h.s);g.fill()}g.globalAlpha=1;
+  let best=null,bd=30;if(T>.7)for(const n of nodes){if(n.pa<.9)continue;const d=Math.hypot(Math.max(0,Math.abs(mouse.x-n.x)-n.w/2),Math.max(0,Math.abs(mouse.y-n.y)-n.h/2));if(d<bd){bd=d;best=n}}
+  if(best)label(best);cv.style.cursor='default';sh('cta',T>tr.end)}
+
+/* ---------- scene 3: landfill ---------- */
+let LAND=[],PILLARS=[],cam={},tgt={},L0=0,org=0,orgT=0,spin=0,srcL=null;
+function buildLand(){sd=99;const copies=ITEMS.filter(it=>it.t!=='original'),pool=[...ITEMS];for(let k=0;pool.length<2240;k++)pool.push(copies[k%copies.length]);
+  const per=CASES.map(()=>[]);pool.forEach(it=>per[it.ci].push(it));const others=CASES.map((_,i)=>i).filter(i=>i!==sel.ci);
+  PILLARS=per.map((list,ci)=>{const k=others.indexOf(ci),a=k/others.length*6.283+.3,P0=ci===sel.ci?{x:0,z:0}:{x:Math.cos(a)*760,z:Math.sin(a)*760};P0.n=list.length;P0.step=Math.min(4.4,900/list.length);P0.top=40+(list.length-1)*P0.step;return P0});
+  LAND=[];per.forEach((list,ci)=>{list.sort((a,b)=>(a.t!=='original')-(b.t!=='original'));list.forEach((it,j)=>{const a=R()*6.283,r=Math.sqrt(R())*950,orig=it.t==='original';
+    LAND.push({it,ci,j,mx:Math.cos(a)*r,my:orig?R()*20:420*Math.exp(-Math.pow(r/520,2))*Math.pow(R(),.55)+R()*18,mz:Math.sin(a)*r,st:R(),d:R()*2.2+r/950*.7,w:orig?70:46+R()*40,o:{}})})});
+  srcL=LAND.find(L=>L.ci===sel.ci&&L.j===0);
+  console.assert(LAND.length===2240&&LAND.filter(L=>L.it.t==='original').length===ITEMS.filter(it=>it.t==='original').length,'landfill counts')}
+function startLand(){buildLand();org=orgT=spin=0;$('#slider').value=0;$('#orgv').textContent='복제끼리 모으기 →';cam={yaw:.5,pitch:.42,dist:900,tx:0,ty:160,tz:0};tgt={...cam,dist:2400};L0=performance.now();veil=1;$('#cta').textContent='Find the source →';setPhase('land')}
+function P(x,y,z,o){const qx=x-cam.tx,qy=y-cam.ty,qz=z-cam.tz,c=Math.cos(cam.yaw),s=Math.sin(cam.yaw),x1=qx*c-qz*s,z1=qx*s+qz*c,cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),y2=qy*cp+z1*sp,z2=-qy*sp+z1*cp;
+  o.dp=cam.dist+z2;o.f=Math.min(W,H)*1.1/o.dp;o.sx=W/2+x1*o.f;o.sy=H/2-y2*o.f;return o.dp>80}
+const helix=(L,P0)=>{const a=L.j*.5+L.ci+spin;return[P0.x+Math.cos(a)*95,40+L.j*P0.step,P0.z+Math.sin(a)*95]};
+function drawLand(now,dt){const t=(now-L0)/1000,fd=phase!=='land';if(!fd&&!drag)tgt.yaw+=dt*.04;
+  org+=(orgT-org)*(1-Math.exp(-dt*(RM?30:2.5)));if(!fd){spin+=dt*.18*org;tgt.ty=160+org*240}
+  const k=1-Math.exp(-dt*(fd?1.6:.9));for(const q in cam)cam[q]+=(tgt[q]-cam[q])*k;
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#7fb2f0');gr.addColorStop(.57,'#e6f4ff');gr.addColorStop(1,'#fbfdff');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const o={};g.strokeStyle='rgba(60,100,230,.25)';g.lineWidth=1;[300,620,980].forEach(r=>{g.beginPath();for(let a=0;a<=64;a++){P(Math.cos(a/64*6.283)*r,0,Math.sin(a/64*6.283)*r,o);a?g.lineTo(o.sx,o.sy):g.moveTo(o.sx,o.sy)}g.stroke()});
+  if(org>.05){g.lineWidth=.8;PILLARS.forEach((P0,ci)=>{g.strokeStyle=`rgba(39,74,138,${(ci===sel.ci?.45:.2)*org})`;g.beginPath();let pen=false;for(let j=0;j<P0.n;j+=2){const[x,y,z]=helix({j,ci},P0);if(!P(x,y,z,o)){pen=false;continue}pen?g.lineTo(o.sx,o.sy):g.moveTo(o.sx,o.sy);pen=true}g.stroke()})}
+  const vis=[];for(const L of LAND){const f=RM?1:ease((t-L.d)/1);if(f<=0)continue;const q=ease(org*1.35-L.st*.35),[px,py,pz]=helix(L,PILLARS[L.ci]),bob=RM?0:Math.sin(t*.6+L.st*20)*8*(1-q);
+    L.q=q;L.wx=L.mx+(px-L.mx)*q;L.wy=L.my+(py-L.my)*q+bob+(1-f)*(1-f)*1100;L.wz=L.mz+(pz-L.mz)*q;if(P(L.wx,L.wy,L.wz,L.o)){L.o.L=L;L.o.fall=f;vis.push(L.o)}}
+  vis.sort((a,b)=>b.dp-a.dp);
+  for(const p of vis){const L=p.L,it=L.it,w=L.w*(1-.45*L.q)*p.f;/* cards shrink as they join a pillar so the spiral reads */if(w<1.2)continue;const s=w>80&&it.src?it.src:it.small,h=w*(it.format==='short'?16/9:9/16);
+    g.globalAlpha=.92*p.fall*(L.ci===sel.ci?1:1-.55*org);if(s)g.drawImage(s,p.sx-w/2,p.sy-h/2,w,h);else{g.fillStyle='#cfd8e3';g.fillRect(p.sx-w/2,p.sy-h/2,w,h)}
+    if(it.t==='original'&&w>4){g.strokeStyle='#20251e';g.lineWidth=1;g.strokeRect(p.sx-w/2,p.sy-h/2,w,h)}}
+  g.globalAlpha=1;
+  if(org>.75&&!fd){g.globalAlpha=(org-.75)*4;g.textAlign='center';PILLARS.forEach((P0,ci)=>{if(!P(P0.x,P0.top+50,P0.z,o))return;const me=ci===sel.ci;g.font=`${me?13:11}px ${MONO}`;g.fillStyle=me?'#20251e':'#274a8a';g.fillText(me?`원본 1 · 복제 ${P0.n-1}`:`×${P0.n}`,o.sx,o.sy-14)});g.textAlign='left';g.globalAlpha=1}
+  if(fd&&srcL&&P(srcL.wx,srcL.wy,srcL.wz,o)){const it=srcL.it,w=cl(90*o.f,50,130),h=w*(it.format==='short'?16/9:9/16);thumb(it,o.sx,o.sy,w,h,'#20251e',2);g.font=`12px ${MONO}`;g.fillStyle='#20251e';g.fillText('SOURCE · 원본',o.sx-w/2,o.sy-h/2-18)}
+  $('#ttl').style.opacity=phase==='land'?cl((t-1.8)/1.2,0,1)*cl(1-org*2,0,1):0;sh('organize',phase==='land'&&t>3);sh('cta',phase==='land'&&org>.9);cv.style.cursor=fd?'default':'grab'}
+function findSource(){phase='find';sh('cta',false);sh('organize',false);tgt={yaw:cam.yaw,pitch:.1,dist:560,tx:srcL.wx,ty:srcL.wy-160,tz:srcL.wz};setTimeout(()=>{if(phase==='find')setPhase('end')},3200)}
+
+/* ---------- phases & input ---------- */
+const NOTES={feed:'sample data · YouTube 공개 썸네일 306장 · 다른 플랫폼 화면은 같은 썸네일로 재현',trace:'관계와 유형은 제목 유사도·업로드 날짜로 추정한 것이며 사실 판정이 아닙니다',land:'화면의 2,240장은 306장을 반복 배치한 시뮬레이션입니다'};
+function setPhase(p){phase=p;const sky=p==='land'||p==='find'||p==='end';document.body.classList.toggle('sky',sky);
+  $('#tag').textContent=p==='feed'?'For you':p==='trace'?'Source?':'Landfill';$('#back').textContent=p==='trace'?'← For you':'← Source?';sh('back',p!=='feed');
+  sh('legend',p==='trace');sh('share',p==='trace');sh('count',sky);sh('organize',false);sh('cta',false);sh('end',p==='end');sh('hint',false);$('#note').textContent=NOTES[sky?'land':p];if(!sky)$('#ttl').style.opacity=0}
+$('#cta').onclick=()=>{if(phase==='trace')startLand();else if(phase==='land')findSource()};
+$('#back').onclick=()=>{veil=1;if(phase==='trace')setPhase('feed');else{setPhase('trace');tr.t0=performance.now()-60000}};
+$('#again').onclick=()=>{veil=1;feedReset();setPhase('feed')};
+$('#slider').oninput=e=>{orgT=e.target.value/100;$('#orgv').textContent=`모음 ${e.target.value}%`};
+const enter=()=>{const i=$('#intro');if(!i)return;i.style.opacity=0;i.style.pointerEvents='none';setTimeout(()=>i.remove(),650)};$('#enter').onclick=enter;
+cv.onpointerdown=e=>{mouse={x:e.clientX,y:e.clientY};drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{mouse={x:e.clientX,y:e.clientY};if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+  if(phase==='feed'){feed.ty-=dy;feed.y-=dy}else if(phase==='land'){tgt.yaw-=dx*.005;tgt.pitch=cl(tgt.pitch+dy*.004,.02,1.2)}};
+cv.onpointerup=()=>{if(drag&&drag.m<6&&phase==='feed'&&hov)pick(hov);drag=null};
+cv.onpointercancel=()=>drag=null;cv.onpointerleave=()=>{if(!drag)mouse={x:-99,y:-99}};
+addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#end'))return;e.preventDefault();enter();const d=e.deltaY*(e.deltaMode===1?30:1);if(phase==='feed')feed.ty+=d;else if(phase==='land')tgt.dist=cl(tgt.dist*Math.exp(d*.001),600,3200)},{passive:false});
+addEventListener('keydown',e=>{if(phase!=='feed'||e.target.tagName==='INPUT')return;const d={ArrowDown:120,ArrowUp:-120,PageDown:H*.8,PageUp:-H*.8,' ':H*.8}[e.key];if(d){e.preventDefault();enter();feed.ty+=d}});
+function rs(){const pw=W;DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;U=cl(W/1440,.6,1.4);cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);g.textBaseline='top';if(pw&&Math.abs(pw-W)>40&&phase==='feed')feedReset()}
+addEventListener('resize',rs);
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(phase==='feed'){g.fillStyle=BG;g.fillRect(0,0,W,H);feedDraw(now,1)}else if(phase==='trace')traceDraw(now,dt);else drawLand(now,dt);
+  if(veil>0){g.globalAlpha=Math.min(1,veil);g.fillStyle=phase==='feed'||phase==='trace'?BG:'#fbfdff';g.fillRect(0,0,W,H);g.globalAlpha=1;veil-=dt*2.5}
+  requestAnimationFrame(loop)}
+rs();
+if(!ITEMS.length)$('#note').textContent='feed_data.js를 불러오지 못했어요. 같은 폴더에서 열어 주세요.';
+else Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]).then(()=>{bakeCache.clear();feedReset();setPhase('feed');requestAnimationFrame(loop)});
+</script></html>
